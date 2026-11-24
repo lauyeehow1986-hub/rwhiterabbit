@@ -1,0 +1,53 @@
+url: https://lauyeehow1986-hub.github.io/rwhiterabbit/
+template:
+  bootstrap: 5
+
+home:
+  title: "rwhiterabbit: Privacy-Preserving Source Data Profiler for OMOP"
+  description: >
+    Pure-R DuckDB and DBI replacement for OHDSI WhiteRabbit with
+    international PII/hospital ID redaction, k-anonymity cell suppression,
+    and verified speed and memory advantages over Java WhiteRabbit.
+  links:
+    - text: Benchmark vs. Java WhiteRabbit
+      href: articles/benchmark.html
+    - text: Source & Benchmark Scripts
+      href: https://github.com/lauyeehow1986-hub/rwhiterabbit/tree/main/benchmarks
+
+navbar:
+  structure:
+    left: [intro, reference, benchmark, news]
+    right: [search, github]
+  components:
+    benchmark:
+      text: Benchmark
+      href: articles/benchmark.html
+
+reference:
+  - title: "Source Data Scanning"
+    desc: "Out-of-core DuckDB and DBI profiling for files, relational databases, and in-memory tables."
+    contents:
+      - wr_scan_files
+      - wr_scan_db
+      - wr_scan_data
+  - title: "Privacy, PII & Identifier Guard"
+    desc: "Configurable international hospital ID, national ID, unique identifier, and free-text detection profiles."
+    contents:
+      - wr_pii_profile
+  - title: "WhiteRabbit Excel, Codebook JSON & HTML Exports"
+    desc: "Bidirectional Rabbit-in-a-Hat Excel interoperability, Frictionless JSON codebooks, and air-gapped HTML reports."
+    contents:
+      - wr_write_scan_report_xlsx
+      - wr_read_scan_report_xlsx
+      - wr_write_codebook_json
+      - wr_read_codebook_json
+      - wr_write_report_html
+  - title: "Terminology Extraction, Synthetic Data & Interactive UI"
+    desc: "Zero-PII vocabulary term extraction for SSSOM/rusagi, relational synthetic data generation, and optional Shiny interface."
+    contents:
+      - wr_extract_terms
+      - wr_generate_fake_data
+      - wr_launch_app
+  - title: "Package Overview"
+    contents:
+      - rwhiterabbit-package

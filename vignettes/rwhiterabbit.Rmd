@@ -1,0 +1,141 @@
+---
+title: "Get Started with rwhiterabbit"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get Started with rwhiterabbit}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+`rwhiterabbit` is a pure-R, out-of-core source data profiler designed to replace
+the Java-based OHDSI WhiteRabbit tool for OMOP Common Data Model (CDM) ETL
+preparation. It uses vectorized DuckDB and `DBI` SQL pushdown so raw patient
+rows stay inside the database engine rather than being pulled into R memory,
+while enforcing international PII detection and complementary k-anonymity
+suppression across all outputs.
+
+## 1. Scan In-Memory or File-Based Clinical Tables
+
+In production workflows, use `wr_scan_files()` for directories of CSV, TSV,
+Parquet, or NDJSON files, or `wr_scan_db()` for live `DBI` connections. For a
+self-contained example, `wr_scan_data()` profiles in-memory data frames through
+the same DuckDB engine:
+
+```{r scan-basic}
+library(rwhiterabbit)
+
+patients <- data.frame(
+  acc_no = sprintf("ACC-%04d", 1:24),
+  nric = c(
+    sprintf("S%07dA", 1000001:1000012),
+    sprintf("T%07dB", 2000001:2000012)
+  ),
+  sex = c(rep("F", 13), rep("M", 11)),
+  age = seq(22L, 68L, by = 2L),
+  stringsAsFactors = FALSE
+)
+
+long_note <- paste(rep("Follow-up assessment stable without acute distress.", 6), collapse = " ")
+encounters <- data.frame(
+  visit_id = sprintf("VIS-%04d", 1:30),
+  acc_no = rep(patients$acc_no[1:15], 2),
+  care_site = c(rep("ED", 14), rep("WARD", 14), "ICU", "ICU"),
+  primary_icd10 = c(rep("I10", 12), rep("E11.9", 10), rep("J45.9", 6), "Z99", "Z98"),
+  clinical_note = sprintf("Day %d: %s", 1:30, long_note),
+  stringsAsFactors = FALSE
+)
+
+report <- wr_scan_data(
+  data_list = list(patients = patients, encounters = encounters),
+  min_cell_count = 5L,
+  pii_profile = wr_pii_profile("sg"),
+  redact_pii = TRUE
+)
+
+print(report)
+summary(report)
+```
+
+Notice that:
+
+- Identifying columns (`acc_no`, `nric`, `visit_id`, and `clinical_note`) are
+  automatically flagged and withheld from value frequency lists.
+- Low-count categories such as `"ICU"` (`count = 2 < 5`) and rare ICD-10 codes
+  are folded into `<other/suppressed>` or withheld under complementary
+  k-anonymity disclosure rules.
+
+## 2. International PII Presets
+
+Hospital and national health identifiers vary internationally. `wr_pii_profile()`
+provides ready-made rulesets (`"global"`, `"hipaa"`, `"sg"`, `"uk"`, `"eu"`,
+`"au"`, `"ca"`) that recognize hospital account numbers, encounter/accession IDs,
+Singapore NRIC/FINs, UK NHS numbers, Medicare/IHI identifiers, HIPAA Safe
+Harbor fields, UUIDs, and free-text notes:
+
+```{r pii-presets}
+sg_prof <- wr_pii_profile(
+  preset = "sg",
+  extra_column_patterns = c(CASE_REF = "(^|_)(case_ref)(_|$)")
+)
+print(sg_prof)
+```
+
+## 3. Export Safe Codebooks, HTML Reports & Candidate Terms
+
+All exports preserve PII redaction and k-anonymity suppression. Below we write
+to a temporary directory and clean up immediately afterward:
+
+```{r exports}
+out_dir <- tempfile("wr_vignette_")
+dir.create(out_dir, recursive = TRUE)
+
+json_path <- file.path(out_dir, "codebook.json")
+html_path <- file.path(out_dir, "scan_report.html")
+
+wr_write_codebook_json(report, json_path)
+wr_write_report_html(report, html_path)
+
+terms <- wr_extract_terms(
+  report = report,
+  table = "encounters",
+  code_field = "primary_icd10",
+  domain_hint = "Condition"
+)
+head(terms)
+
+if (requireNamespace("writexl", quietly = TRUE) &&
+    requireNamespace("readxl", quietly = TRUE)) {
+  xlsx_path <- file.path(out_dir, "ScanReport.xlsx")
+  wr_write_scan_report_xlsx(report, xlsx_path)
+  reloaded <- wr_read_scan_report_xlsx(xlsx_path)
+  print(reloaded)
+}
+
+unlink(out_dir, recursive = TRUE)
+```
+
+## 4. Generate Privacy-Safe Synthetic Data
+
+`wr_generate_fake_data()` creates synthetic tables matching observed data
+types, missingness, and foreign-key relationships while replacing redacted PII
+columns with clearly marked synthetic placeholders:
+
+```{r fake-data}
+synth <- wr_generate_fake_data(
+  report = report,
+  n_rows = c(patients = 10L, encounters = 18L),
+  seed = 42L,
+  primary_keys = list(patients = "acc_no", encounters = "visit_id"),
+  foreign_keys = list("encounters.acc_no" = "patients.acc_no")
+)
+
+head(synth$patients)
+head(synth$encounters[, c("visit_id", "acc_no", "care_site", "primary_icd10")])
+```

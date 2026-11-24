@@ -1,0 +1,12 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rcheck/
+*.tar.gz
+benchmarks/whiterabbit_java/
+benchmarks/synthea_csv/
+benchmarks/out_java/
+benchmarks/out_r/
+benchmarks/*.zip
+benchmarks/WhiteRabbit.ini

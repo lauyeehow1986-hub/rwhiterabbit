@@ -1,0 +1,12 @@
+^\.Rproj\.user$
+^.*\.Rproj$
+^cran-comments\.md$
+^README\.Rmd$
+^\.git$
+^\.gitignore$
+^\.github$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^benchmarks$
+^vignettes/articles$

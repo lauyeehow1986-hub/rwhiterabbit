@@ -1,0 +1,14 @@
+{
+  "mode": "upgraded",
+  "scan_safe_sec": 2.62,
+  "xlsx_export_sec": 0.05,
+  "scan_plus_xlsx_sec": 2.67,
+  "json_plus_html_sec": 1.06,
+  "scan_plus_all_exports_sec": 3.73,
+  "scan_raw_sec": 2.66,
+  "peak_r_heap_mb": 134.3,
+  "n_tables": 16,
+  "n_fields": 168,
+  "n_pii_redacted": 64,
+  "total_rows": 471836
+}
