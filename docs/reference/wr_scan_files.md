@@ -96,6 +96,6 @@ print(rep_obj)
 #> <wr_scan_report engine='duckdb_file' preset='global'>
 #>   tables: 1 | fields: 3 | pii_redacted: 1 | min_cell_count: 5
 #>             table n_rows n_cols sampled_rows
-#>  file41186ded1861     12      3           12
+#>  file8c24363c7b87     12      3           12
 unlink(tmp)
 ```

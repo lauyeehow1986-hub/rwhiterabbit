@@ -1,4 +1,4 @@
-# rwhiterabbit
+# rwhiterabbit <img src="https://lauyeehow1986-hub.github.io/rwhiterabbit/logo.png" align="right" height="139" alt="rwhiterabbit hex logo" />
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/lauyeehow1986-hub/rwhiterabbit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/lauyeehow1986-hub/rwhiterabbit/actions/workflows/R-CMD-check.yaml)
@@ -80,5 +80,5 @@ unlink(out_dir, recursive = TRUE)
 | Package | Replaces | Role in OMOP ETL Workflow | Status |
 | :--- | :--- | :--- | :--- |
 | **`rwhiterabbit`** | OHDSI WhiteRabbit (Java) | Privacy-preserving source data profiling & synthetic data | **Available** (<https://lauyeehow1986-hub.github.io/rwhiterabbit/>) |
-| **`rusagi`** | OHDSI Usagi (Java/Lucene) | Pure-R + DuckDB FTS/VSS + OMOPHub terminology mapper outputting SSSOM | Planned |
-| **`rrabbit`** | OHDSI Rabbit-in-a-Hat (Java) | Declarative YAML/JSON ETL specification & Shiny DAG compiler to SQL/`dplyr` | Planned |
+| **`rusagi`** | OHDSI Usagi (Java/Lucene) | Pure-R + DuckDB terminology mapper & SSSOM workbench | **Available** (<https://lauyeehow1986-hub.github.io/rusagi/>) |
+| **`rrabbit`** | OHDSI Rabbit-in-a-Hat (Java) | Declarative OMOP ETL compiler, DuckDB dry-run & doc generator | **Available** (<https://lauyeehow1986-hub.github.io/rrabbit/>) |
