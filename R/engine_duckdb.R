@@ -52,7 +52,32 @@
   gsub("'", "''", as.character(val), fixed = TRUE)
 }
 
-.register_file_as_view <- function(con, file_path, view_name) {
+.detect_code_columns_sql <- function(con, esc_path, delim_clause = "") {
+  probe_sql <- sprintf(
+    "DESCRIBE SELECT * FROM read_csv_auto('%s', %sheader = true, sample_size = 1);",
+    esc_path, delim_clause
+  )
+  desc <- tryCatch(DBI::dbGetQuery(con, probe_sql), error = function(e) NULL)
+  if (is.null(desc) || !("column_name" %in% names(desc)) || nrow(desc) == 0L) {
+    return("")
+  }
+  cols <- as.character(desc$column_name)
+  is_code <- grepl(
+    "(^|_)(code|snomed|rxnorm|loinc|icd|cpt|ndc|npi|atc|tosp|achi|modality|concept_code)($|_)",
+    cols,
+    ignore.case = TRUE
+  )
+  code_cols <- cols[is_code]
+  if (length(code_cols) == 0L) {
+    return("")
+  }
+  entries <- vapply(code_cols, function(cn) {
+    sprintf("'%s': 'VARCHAR'", .escape_sql_string(cn))
+  }, character(1L))
+  sprintf(", types = {%s}", paste(entries, collapse = ", "))
+}
+
+.register_file_as_view <- function(con, file_path, view_name, preserve_code_cols = TRUE) {
   if (!file.exists(file_path)) {
     stop(sprintf("Source file does not exist: %s", file_path), call. = FALSE)
   }
@@ -62,16 +87,18 @@
   q_rel <- .quote_duckdb_ident(view_name)
 
   if (ext %in% c("csv", "txt")) {
+    types_clause <- if (isTRUE(preserve_code_cols)) .detect_code_columns_sql(con, esc_path) else ""
     sql <- sprintf(
-      "CREATE OR REPLACE TEMP TABLE %s AS SELECT * FROM read_csv_auto('%s', header = true);",
-      q_rel, esc_path
+      "CREATE OR REPLACE TEMP TABLE %s AS SELECT * FROM read_csv_auto('%s', header = true%s);",
+      q_rel, esc_path, types_clause
     )
     DBI::dbExecute(con, sql)
     return(list(rel_name = view_name, kind = "TABLE"))
   } else if (ext == "tsv") {
+    types_clause <- if (isTRUE(preserve_code_cols)) .detect_code_columns_sql(con, esc_path, delim_clause = "delim = '\\t', ") else ""
     sql <- sprintf(
-      "CREATE OR REPLACE TEMP TABLE %s AS SELECT * FROM read_csv_auto('%s', delim = '\\t', header = true);",
-      q_rel, esc_path
+      "CREATE OR REPLACE TEMP TABLE %s AS SELECT * FROM read_csv_auto('%s', delim = '\\t', header = true%s);",
+      q_rel, esc_path, types_clause
     )
     DBI::dbExecute(con, sql)
     return(list(rel_name = view_name, kind = "TABLE"))

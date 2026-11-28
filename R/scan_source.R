@@ -1,12 +1,17 @@
-.resolve_scan_settings <- function(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile) {
+.resolve_scan_settings <- function(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile, enclave = "shareable") {
   if (!inherits(pii_profile, "wr_pii_profile")) {
     stop("`pii_profile` must be created with wr_pii_profile().", call. = FALSE)
   }
-  eff_min <- if (is.null(min_cell_count)) pii_profile$min_cell_count else as.integer(min_cell_count)
+  enclave <- match.arg(enclave, c("shareable", "local"))
+  eff_min <- if (is.null(min_cell_count)) {
+    if (identical(enclave, "local")) 1L else pii_profile$min_cell_count
+  } else {
+    as.integer(min_cell_count)
+  }
   if (is.na(eff_min) || eff_min < 1L) {
     stop("`min_cell_count` must be a positive integer.", call. = FALSE)
   }
-  if (eff_min < 5L && !isTRUE(allow_unsafe_min_cell)) {
+  if (eff_min < 5L && !identical(enclave, "local") && !isTRUE(allow_unsafe_min_cell)) {
     stop(
       sprintf(
         "`min_cell_count` (%d) is below the k-anonymity floor of 5. Pass `allow_unsafe_min_cell = TRUE` only in synthetic/non-clinical tests.",
@@ -25,10 +30,10 @@
       stop("`sample_rows` must be NULL or a positive integer.", call. = FALSE)
     }
   }
-  list(min_cell_count = eff_min, max_distinct_values = max_dist, sample_rows = sample_rows)
+  list(min_cell_count = eff_min, max_distinct_values = max_dist, sample_rows = sample_rows, enclave = enclave)
 }
 
-.assemble_scan_report <- function(results_list, engine, min_cell_count, max_distinct_values, sample_rows, pii_profile, redact_pii) {
+.assemble_scan_report <- function(results_list, engine, min_cell_count, max_distinct_values, sample_rows, pii_profile, redact_pii, enclave = "shareable") {
   tables_df <- do.call(rbind, lapply(results_list, `[[`, "table"))
   fields_df <- do.call(rbind, lapply(results_list, `[[`, "fields"))
   values_df <- do.call(rbind, lapply(results_list, `[[`, "values"))
@@ -57,7 +62,8 @@
         max_distinct_values = as.integer(max_distinct_values),
         sample_rows = sample_rows,
         pii_preset = pii_profile$preset,
-        redact_pii = isTRUE(redact_pii)
+        redact_pii = isTRUE(redact_pii),
+        enclave = as.character(enclave)
       ),
       tables = tables_df,
       fields = fields_df,
@@ -93,6 +99,13 @@
 #' @param pii_profile A `"wr_pii_profile"` object from `wr_pii_profile()`.
 #' @param redact_pii Logical; mask `values` and `min_val`/`max_val` for flagged
 #'   PII columns. Default `TRUE`.
+#' @param enclave Privacy zone mode: `"shareable"` (default; enforces the
+#'   k-anonymity cell floor) or `"local"` (air-gapped enclave retaining rare
+#'   `n >= 1` non-PII terms while still redacting PII fields).
+#' @param preserve_code_cols Logical; force CSV/TSV columns whose names match
+#'   clinical code identifiers (e.g., `code`, `snomed`, `rxnorm`, `loinc`) to
+#'   `VARCHAR` so 17-digit IDs and leading zeros are never coerced to numeric
+#'   floats. Default `TRUE`.
 #' @param memory_limit Optional DuckDB memory limit string (e.g., `"2GB"`).
 #' @param temp_directory Optional DuckDB spill directory path.
 #'
@@ -120,6 +133,8 @@ wr_scan_files <- function(
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
   redact_pii = TRUE,
+  enclave = c("shareable", "local"),
+  preserve_code_cols = TRUE,
   memory_limit = NULL,
   temp_directory = NULL
 ) {
@@ -127,7 +142,8 @@ wr_scan_files <- function(
     stop("`paths` must be a non-empty character vector of file or directory paths.", call. = FALSE)
   }
 
-  cfg <- .resolve_scan_settings(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile)
+  enclave <- match.arg(enclave)
+  cfg <- .resolve_scan_settings(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile, enclave = enclave)
 
   file_vec <- character(0)
   if (length(paths) == 1L && dir.exists(paths)) {
@@ -161,7 +177,7 @@ wr_scan_files <- function(
   tbl_names <- names(file_vec)
   for (i in seq_along(file_vec)) {
     view_nm <- paste0("_wr_src_", i)
-    rel_info <- .register_file_as_view(con, file_vec[[i]], view_nm)
+    rel_info <- .register_file_as_view(con, file_vec[[i]], view_nm, preserve_code_cols = preserve_code_cols)
     results[[i]] <- .profile_duckdb_relation(
       con = con,
       rel_name = rel_info$rel_name,
@@ -182,7 +198,8 @@ wr_scan_files <- function(
     max_distinct_values = cfg$max_distinct_values,
     sample_rows = cfg$sample_rows,
     pii_profile = pii_profile,
-    redact_pii = redact_pii
+    redact_pii = redact_pii,
+    enclave = cfg$enclave
   )
 }
 
@@ -213,7 +230,8 @@ wr_scan_data <- function(
   max_distinct_values = 100L,
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
-  redact_pii = TRUE
+  redact_pii = TRUE,
+  enclave = c("shareable", "local")
 ) {
   if (is.data.frame(data_list)) {
     data_list <- list(dataset = data_list)
@@ -230,7 +248,8 @@ wr_scan_data <- function(
   }
   names(data_list) <- make.unique(nm, sep = "_")
 
-  cfg <- .resolve_scan_settings(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile)
+  enclave <- match.arg(enclave)
+  cfg <- .resolve_scan_settings(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile, enclave = enclave)
 
   con <- .open_duckdb_ephemeral()
   on.exit(.close_duckdb_ephemeral(con), add = TRUE)
@@ -259,7 +278,8 @@ wr_scan_data <- function(
     max_distinct_values = cfg$max_distinct_values,
     sample_rows = cfg$sample_rows,
     pii_profile = pii_profile,
-    redact_pii = redact_pii
+    redact_pii = redact_pii,
+    enclave = cfg$enclave
   )
 }
 
@@ -300,12 +320,14 @@ wr_scan_db <- function(
   max_distinct_values = 100L,
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
-  redact_pii = TRUE
+  redact_pii = TRUE,
+  enclave = c("shareable", "local")
 ) {
   if (!inherits(con, "DBIConnection")) {
     stop("`con` must be a valid DBIConnection object.", call. = FALSE)
   }
-  cfg <- .resolve_scan_settings(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile)
+  enclave <- match.arg(enclave)
+  cfg <- .resolve_scan_settings(min_cell_count, allow_unsafe_min_cell, max_distinct_values, sample_rows, pii_profile, enclave = enclave)
 
   if (is.null(tables)) {
     tables <- DBI::dbListTables(con)
@@ -352,7 +374,8 @@ wr_scan_db <- function(
     max_distinct_values = cfg$max_distinct_values,
     sample_rows = cfg$sample_rows,
     pii_profile = pii_profile,
-    redact_pii = redact_pii
+    redact_pii = redact_pii,
+    enclave = cfg$enclave
   )
 }
 

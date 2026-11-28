@@ -13,7 +13,8 @@ wr_scan_db(
   max_distinct_values = 100L,
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
-  redact_pii = TRUE
+  redact_pii = TRUE,
+  enclave = c("shareable", "local")
 )
 }
 \arguments{
@@ -42,6 +43,10 @@ files).}
 
 \item{redact_pii}{Logical; mask \code{values} and \code{min_val}/\code{max_val} for flagged
 PII columns. Default \code{TRUE}.}
+
+\item{enclave}{Privacy zone mode: \code{"shareable"} (default; enforces the
+k-anonymity cell floor) or \code{"local"} (air-gapped enclave retaining rare
+\code{n >= 1} non-PII terms while still redacting PII fields).}
 }
 \value{
 An S3 object of class \code{"wr_scan_report"}.

@@ -291,5 +291,6 @@ wr_extract_terms <- function(report, table, code_field, label_field = NULL, doma
     stringsAsFactors = FALSE
   )
   rownames(out) <- NULL
+  attr(out, "enclave") <- report$meta$enclave %||% "shareable"
   out
 }

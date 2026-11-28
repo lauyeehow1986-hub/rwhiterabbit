@@ -14,6 +14,8 @@ wr_scan_files(
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
   redact_pii = TRUE,
+  enclave = c("shareable", "local"),
+  preserve_code_cols = TRUE,
   memory_limit = NULL,
   temp_directory = NULL
 )
@@ -45,6 +47,15 @@ files).}
 
 \item{redact_pii}{Logical; mask \code{values} and \code{min_val}/\code{max_val} for flagged
 PII columns. Default \code{TRUE}.}
+
+\item{enclave}{Privacy zone mode: \code{"shareable"} (default; enforces the
+k-anonymity cell floor) or \code{"local"} (air-gapped enclave retaining rare
+\code{n >= 1} non-PII terms while still redacting PII fields).}
+
+\item{preserve_code_cols}{Logical; force CSV/TSV columns whose names match
+clinical code identifiers (e.g., \code{code}, \code{snomed}, \code{rxnorm}, \code{loinc}) to
+\code{VARCHAR} so 17-digit IDs and leading zeros are never coerced to numeric
+floats. Default \code{TRUE}.}
 
 \item{memory_limit}{Optional DuckDB memory limit string (e.g., \code{"2GB"}).}
 
