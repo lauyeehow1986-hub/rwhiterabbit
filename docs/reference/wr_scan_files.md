@@ -18,6 +18,8 @@ wr_scan_files(
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
   redact_pii = TRUE,
+  enclave = c("shareable", "local"),
+  preserve_code_cols = TRUE,
   memory_limit = NULL,
   temp_directory = NULL
 )
@@ -69,6 +71,19 @@ wr_scan_files(
   Logical; mask `values` and `min_val`/`max_val` for flagged PII
   columns. Default `TRUE`.
 
+- enclave:
+
+  Privacy zone mode: `"shareable"` (default; enforces the k-anonymity
+  cell floor) or `"local"` (air-gapped enclave retaining rare `n >= 1`
+  non-PII terms while still redacting PII fields).
+
+- preserve_code_cols:
+
+  Logical; force CSV/TSV columns whose names match clinical code
+  identifiers (e.g., `code`, `snomed`, `rxnorm`, `loinc`) to `VARCHAR`
+  so 17-digit IDs and leading zeros are never coerced to numeric floats.
+  Default `TRUE`.
+
 - memory_limit:
 
   Optional DuckDB memory limit string (e.g., `"2GB"`).
@@ -95,7 +110,7 @@ rep_obj <- wr_scan_files(tmp)
 print(rep_obj)
 #> <wr_scan_report engine='duckdb_file' preset='global'>
 #>   tables: 1 | fields: 3 | pii_redacted: 1 | min_cell_count: 5
-#>             table n_rows n_cols sampled_rows
-#>  file8c24363c7b87     12      3           12
+#>            table n_rows n_cols sampled_rows
+#>  file28441bb12cc     12      3           12
 unlink(tmp)
 ```

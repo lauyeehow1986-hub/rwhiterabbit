@@ -9,7 +9,7 @@ session and profiles them with identical privacy and k-anonymity rules."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">rwhiterabbit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,8 @@ session and profiles them with identical privacy and k-anonymity rules.</p>
 <span>  max_distinct_values <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  sample_rows <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pii_profile <span class="op">=</span> <span class="fu"><a href="wr_pii_profile.html">wr_pii_profile</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  redact_pii <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  redact_pii <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  enclave <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shareable"</span>, <span class="st">"local"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -91,6 +92,12 @@ files).</p></dd>
 <dt id="arg-redact-pii">redact_pii<a class="anchor" aria-label="anchor" href="#arg-redact-pii"></a></dt>
 <dd><p>Logical; mask <code>values</code> and <code>min_val</code>/<code>max_val</code> for flagged
 PII columns. Default <code>TRUE</code>.</p></dd>
+
+
+<dt id="arg-enclave">enclave<a class="anchor" aria-label="anchor" href="#arg-enclave"></a></dt>
+<dd><p>Privacy zone mode: <code>"shareable"</code> (default; enforces the
+k-anonymity cell floor) or <code>"local"</code> (air-gapped enclave retaining rare
+<code>n &gt;= 1</code> non-PII terms while still redacting PII fields).</p></dd>
 
 </dl></div>
     <div class="section level2">

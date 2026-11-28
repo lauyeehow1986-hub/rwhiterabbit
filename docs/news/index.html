@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rwhiterabbit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,13 @@
       <small>Source: <a href="https://github.com/lauyeehow1986-hub/rwhiterabbit/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="rwhiterabbit-020">rwhiterabbit 0.2.0<a class="anchor" aria-label="anchor" href="#rwhiterabbit-020"></a></h2>
+<ul><li>
+<strong>17-digit code &amp; leading-zero <code>VARCHAR</code> preservation (<code>preserve_code_cols = TRUE</code>)</strong>: <code><a href="../reference/wr_scan_files.html">wr_scan_files()</a></code> now inspects CSV/TSV schemas before loading into DuckDB and forces columns matching clinical code identifiers (<code>code</code>, <code>snomed</code>, <code>rxnorm</code>, <code>loinc</code>, <code>icd</code>, <code>cpt</code>, <code>ndc</code>, <code>npi</code>, <code>atc</code>, <code>tosp</code>, <code>achi</code>, <code>modality</code>, <code>concept_code</code>) to <code>VARCHAR</code>, preventing IEEE-754 double rounding on 17-digit SNOMED IDs (such as <code>16335031000119103</code>) and preserving leading zeros.</li>
+<li>
+<strong>Two-Zone privacy enclave mode (<code>enclave = c("shareable", "local")</code>)</strong>: <code><a href="../reference/wr_scan_files.html">wr_scan_files()</a></code>, <code><a href="../reference/wr_scan_data.html">wr_scan_data()</a></code>, and <code><a href="../reference/wr_scan_db.html">wr_scan_db()</a></code> now support <code>enclave = "shareable"</code> (default; enforces k-anonymity cell floor) and <code>enclave = "local"</code> (retains <code>min_cell_count = 1L</code> for rare non-PII local mapping while still redacting PII fields and blocking <code><a href="../reference/wr_extract_terms.html">wr_extract_terms()</a></code> on PII columns). <code><a href="../reference/wr_extract_terms.html">wr_extract_terms()</a></code> preserves <code>attr(out, "enclave")</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="rwhiterabbit-010">rwhiterabbit 0.1.0<a class="anchor" aria-label="anchor" href="#rwhiterabbit-010"></a></h2>
 <ul><li>Initial release of <strong>rwhiterabbit</strong>, a pure-R, out-of-core source data profiler replacing the Java-based OHDSI WhiteRabbit tool for OMOP Common Data Model (CDM) ETL preparation.</li>

@@ -16,7 +16,8 @@ wr_scan_db(
   max_distinct_values = 100L,
   sample_rows = NULL,
   pii_profile = wr_pii_profile(),
-  redact_pii = TRUE
+  redact_pii = TRUE,
+  enclave = c("shareable", "local")
 )
 ```
 
@@ -65,6 +66,12 @@ wr_scan_db(
 
   Logical; mask `values` and `min_val`/`max_val` for flagged PII
   columns. Default `TRUE`.
+
+- enclave:
+
+  Privacy zone mode: `"shareable"` (default; enforces the k-anonymity
+  cell floor) or `"local"` (air-gapped enclave retaining rare `n >= 1`
+  non-PII terms while still redacting PII fields).
 
 ## Value
 

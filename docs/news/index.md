@@ -1,5 +1,31 @@
 # Changelog
 
+## rwhiterabbit 0.2.0
+
+- **17-digit code & leading-zero `VARCHAR` preservation
+  (`preserve_code_cols = TRUE`)**:
+  [`wr_scan_files()`](https://lauyeehow1986-hub.github.io/rwhiterabbit/reference/wr_scan_files.md)
+  now inspects CSV/TSV schemas before loading into DuckDB and forces
+  columns matching clinical code identifiers (`code`, `snomed`,
+  `rxnorm`, `loinc`, `icd`, `cpt`, `ndc`, `npi`, `atc`, `tosp`, `achi`,
+  `modality`, `concept_code`) to `VARCHAR`, preventing IEEE-754 double
+  rounding on 17-digit SNOMED IDs (such as `16335031000119103`) and
+  preserving leading zeros.
+- **Two-Zone privacy enclave mode
+  (`enclave = c("shareable", "local")`)**:
+  [`wr_scan_files()`](https://lauyeehow1986-hub.github.io/rwhiterabbit/reference/wr_scan_files.md),
+  [`wr_scan_data()`](https://lauyeehow1986-hub.github.io/rwhiterabbit/reference/wr_scan_data.md),
+  and
+  [`wr_scan_db()`](https://lauyeehow1986-hub.github.io/rwhiterabbit/reference/wr_scan_db.md)
+  now support `enclave = "shareable"` (default; enforces k-anonymity
+  cell floor) and `enclave = "local"` (retains `min_cell_count = 1L` for
+  rare non-PII local mapping while still redacting PII fields and
+  blocking
+  [`wr_extract_terms()`](https://lauyeehow1986-hub.github.io/rwhiterabbit/reference/wr_extract_terms.md)
+  on PII columns).
+  [`wr_extract_terms()`](https://lauyeehow1986-hub.github.io/rwhiterabbit/reference/wr_extract_terms.md)
+  preserves `attr(out, "enclave")`.
+
 ## rwhiterabbit 0.1.0
 
 - Initial release of **rwhiterabbit**, a pure-R, out-of-core source data
